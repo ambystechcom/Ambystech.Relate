@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-11-28
+
 ### Changed
 - Reorganized sources into `Database/`, `Results/`, `Values/`, `Errors/`, `Data/` and `Interop/`, one type per file. No public API or namespace changes.
 - Split tests by feature; moved long README sections into `docs/`.
@@ -11,7 +13,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 - `examples/TeamGraph` sample app.
+- Package icon, and fixed README rendering on NuGet.
 - `samples/Ambystech.Relate.Samples.GraphCursor`: an MCP server demo where the agent walks the graph with `next_hop` / `take` instead of writing Cypher, with an audit graph and tests.
+
+## [1.0.0]
+
+- First stable release.
 
 ## [0.1.0]
 
