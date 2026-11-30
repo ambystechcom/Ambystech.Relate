@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+- `Ambystech.Relate.AgentFramework`: Microsoft Agent Framework providers for graph recall and persistent chat history. Versioned in lockstep with `Ambystech.Relate`.
+
 ## [1.0.1] - 2026-11-28
 
 ### Changed

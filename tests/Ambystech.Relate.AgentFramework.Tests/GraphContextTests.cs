@@ -113,6 +113,35 @@ public class GraphContextTests
         Assert.DoesNotContain("Retrieved graph context", (await agent.RunAsync(new ChatMessage(ChatRole.User, input))).Text);
     }
 
+    private sealed class CapturingLogger : Microsoft.Extensions.Logging.ILogger
+    {
+        public List<string> Warnings { get; } = [];
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel logLevel) => true;
+        public void Log<TState>(Microsoft.Extensions.Logging.LogLevel logLevel, Microsoft.Extensions.Logging.EventId eventId,
+            TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            if (logLevel == Microsoft.Extensions.Logging.LogLevel.Warning) Warnings.Add(formatter(state, exception));
+        }
+    }
+
+    [Fact]
+    public async Task WarnsWhenAFactDoesNotFitTheBudget()
+    {
+        using var db = RelateDatabase.Open();
+        var logger = new CapturingLogger();
+        var agent = new ChatClientAgent(new RecordingClient(), new ChatClientAgentOptions
+        {
+            AIContextProviders =
+            [
+                new RelateGraphContextProvider(db, new() { Query = "RETURN 'example' AS text", MaxContextCharacters = 25 }, logger),
+            ],
+        });
+        Assert.DoesNotContain("Retrieved graph context", (await agent.RunAsync("question")).Text);
+        Assert.Single(logger.Warnings);
+        Assert.Contains("MaxContextCharacters", logger.Warnings[0]);
+    }
+
     [Fact]
     public async Task PreservesOrderAndCapsResults()
     {

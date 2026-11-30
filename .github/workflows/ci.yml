@@ -78,6 +78,8 @@ jobs:
           TAG: ${{ github.event.release.tag_name }}
         run: echo "PACKAGE_VERSION=${TAG#v}" >> "$GITHUB_ENV"
 
+      # Lockstep versioning: Ambystech.Relate and Ambystech.Relate.AgentFramework always share one version
+      # (the release tag), so the adapter's dependency on the core package is exact.
       - name: Pack
         run: |
           dotnet pack src/Ambystech.Relate.csproj -c Release -o artifacts ${PACKAGE_VERSION:+-p:Version=$PACKAGE_VERSION}

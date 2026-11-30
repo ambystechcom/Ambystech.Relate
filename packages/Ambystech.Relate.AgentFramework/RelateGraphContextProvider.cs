@@ -1,16 +1,25 @@
 using System.Text;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Ambystech.Relate.AgentFramework;
 
 /// <summary>Supplies facts from a caller-owned Relate database before an agent invocation.</summary>
 public sealed class RelateGraphContextProvider : MessageAIContextProvider
 {
+    private static readonly Action<ILogger, int, int, Exception?> FactsDropped = LoggerMessage.Define<int, int>(
+        LogLevel.Warning, new EventId(1, nameof(FactsDropped)),
+        "Graph context stopped after {Count} fact(s): the next fact does not fit MaxContextCharacters ({Budget}). " +
+        "Raise the budget or return shorter text.");
+
     private readonly RelateDatabase _database;
     private readonly RelateGraphContextOptions _options;
+    private readonly ILogger _logger;
 
-    public RelateGraphContextProvider(RelateDatabase database, RelateGraphContextOptions options)
+    /// <param name="logger">Optional. Receives a warning when facts are dropped because they do not fit <see cref="RelateGraphContextOptions.MaxContextCharacters"/>.</param>
+    public RelateGraphContextProvider(RelateDatabase database, RelateGraphContextOptions options, ILogger? logger = null)
     {
         ArgumentNullException.ThrowIfNull(database);
         ArgumentNullException.ThrowIfNull(options);
@@ -19,6 +28,7 @@ public sealed class RelateGraphContextProvider : MessageAIContextProvider
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxContextCharacters);
         _database = database;
         _options = options;
+        _logger = logger ?? NullLogger.Instance;
     }
 
     protected override async ValueTask<IEnumerable<ChatMessage>> ProvideMessagesAsync(
@@ -59,6 +69,7 @@ public sealed class RelateGraphContextProvider : MessageAIContextProvider
 
         var output = new StringBuilder("Retrieved graph context");
         var count = 0;
+        var dropped = 0;
         foreach (var row in result)
         {
             if (row["text"] is not string fact)
@@ -82,6 +93,7 @@ public sealed class RelateGraphContextProvider : MessageAIContextProvider
                 : $"\n- {fact} (source: {source})";
             if (entry.Length > _options.MaxContextCharacters - output.Length)
             {
+                dropped++;
                 break;
             }
 
@@ -90,6 +102,11 @@ public sealed class RelateGraphContextProvider : MessageAIContextProvider
             {
                 break;
             }
+        }
+
+        if (dropped > 0)
+        {
+            FactsDropped(_logger, count, _options.MaxContextCharacters, null);
         }
 
         cancellationToken.ThrowIfCancellationRequested();

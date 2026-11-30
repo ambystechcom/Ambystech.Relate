@@ -8,6 +8,7 @@
   <ItemGroup>
     <ProjectReference Include="../../src/Ambystech.Relate.csproj" />
     <PackageReference Include="Microsoft.Agents.AI.Abstractions" Version="1.13.0" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.2" />
     <None Remove="README.md" />
     <None Include="README.md" Pack="true" PackagePath="/" />
     <None Include="../../icon.png;../../LICENSE" Pack="true" PackagePath="/" />
