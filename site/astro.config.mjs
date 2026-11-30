@@ -43,6 +43,12 @@ export default defineConfig({
           ],
         },
         {
+          label: 'Integrations',
+          items: [
+            { label: 'Microsoft Agent Framework', slug: 'integrations/agent-framework' },
+          ],
+        },
+        {
           label: 'Reference',
           items: [
             { label: 'Type mapping', slug: 'reference/type-mapping' },
