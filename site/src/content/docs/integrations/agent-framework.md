@@ -10,7 +10,9 @@ description: Give a Microsoft Agent Framework agent facts from a Relate graph be
 | `RelateGraphContextProvider` | `ChatClientAgentOptions.AIContextProviders` | Runs your Cypher query before each model call and adds the returned facts to the prompt. |
 | `RelateTextChatHistoryProvider` | `ChatClientAgentOptions.ChatHistoryProvider` | Saves each text exchange to the graph and replays recent turns. |
 
-It targets net8.0 and net10.0, like the core library.
+It targets net8.0 and net10.0, like the core library. Its version always equals the `Ambystech.Relate` version: both are released together.
+
+The package depends only on `Microsoft.Agents.AI.Abstractions`. `ChatClientAgent` lives in `Microsoft.Agents.AI`, so add that package and a chat client to your application as well.
 
 ```bash
 dotnet add package Ambystech.Relate.AgentFramework
@@ -44,6 +46,7 @@ var agent = new ChatClientAgent(chatClient, new ChatClientAgentOptions
 Rules for the query:
 
 - Each row returns a string `text` and may return a nullable string `source`. Blank facts are skipped.
+- Entries are added whole. When the next fact does not fit, the lookup stops there. Pass an `ILogger` as the third constructor argument to get a warning when that happens, which is how you notice a first fact that is longer than the budget.
 - Always put `LIMIT $limit` in the query. Relate materializes the whole result, so a limit in Cypher is the only way to bound it.
 - `MaxResults` (default 5) is bound to `$limit`. `MaxContextCharacters` (default 4000) caps the total text; complete entries are added in query order until the cap.
 - An empty result adds nothing to the prompt.
@@ -51,6 +54,10 @@ Rules for the query:
 - The names `input` and `limit` are reserved parameter names.
 
 Keep the database open for the agent's lifetime. Each lookup opens its own session. Cancellation can stop a lookup before it starts or discard a finished result, but a native query already running completes (see [Threading and store model](/reference/threading-and-store-model/)).
+
+## Treat retrieved text as prompt input
+
+Retrieved facts are added to the prompt as a `User` message. If people you do not trust can write text into the graph (submissions, scraped pages, tickets), that text can carry instructions the model may follow. Return only fields you trust, sanitize on write, and be careful about giving an agent powerful tools while it reads such facts.
 
 ## Vector search and evidence
 
