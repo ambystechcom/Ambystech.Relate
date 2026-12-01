@@ -81,7 +81,14 @@ jobs:
       - name: Pack
         run: |
           dotnet pack src/Ambystech.Relate.csproj -c Release -o artifacts ${PACKAGE_VERSION:+-p:Version=$PACKAGE_VERSION}
-          unzip -l artifacts/*.nupkg | grep runtimes/ | tee /dev/stderr | wc -l | grep -qx 5
+          dotnet pack packages/Ambystech.Relate.AgentFramework -c Release -o artifacts ${PACKAGE_VERSION:+-p:Version=$PACKAGE_VERSION}
+          unzip -l artifacts/Ambystech.Relate.[0-9]*.nupkg | grep runtimes/ | tee /dev/stderr | wc -l | grep -qx 5
+
+      - name: Verify adapter as a NuGet consumer
+        shell: pwsh
+        run: |
+          $version = (Get-ChildItem artifacts/Ambystech.Relate.AgentFramework.*.nupkg).Name -replace '^Ambystech\.Relate\.AgentFramework\.|\.nupkg$', ''
+          ./scripts/test-agent-package.ps1 artifacts $version
 
       - uses: actions/upload-artifact@v4
         with:
